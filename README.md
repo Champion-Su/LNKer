@@ -81,13 +81,13 @@ The implementation and evidence boundaries are in [taxonomy.py](lnker/taxonomy.p
 
 A sample can receive multiple roles. Primary-role priority is downloader > stager > linker > launcher; insufficient evidence produces unknown.
 
-| Role | Minimum evidence | Insufficient by itself |
-| --- | --- | --- |
-| Downloader | Explicit remote retrieval action and a remote address | A URL string |
-| Stager | Decode, extract, or write action with supporting multi-step context | Base64 text or an overlay |
-| Linker | An interpreter or proxy hands control to a companion artifact, script, or remote resource | A local program name |
-| Launcher | An executable target or command without a more specific supported role | Not a maliciousness verdict |
-| Unknown | Recovered fields lack a role-specific action | Not a benign verdict |
+| Role       | Minimum evidence                                             | Insufficient by itself      |
+| ---------- | ------------------------------------------------------------ | --------------------------- |
+| Downloader | Explicit remote retrieval action and a remote address        | A URL string                |
+| Stager     | Decode, extract, or write action with supporting multi-step context | Base64 text or an overlay   |
+| Linker     | An interpreter or proxy hands control to a companion artifact, script, or remote resource | A local program name        |
+| Launcher   | An executable target or command without a more specific supported role | Not a maliciousness verdict |
+| Unknown    | Recovered fields lack a role-specific action                 | Not a benign verdict        |
 
 Output includes evidence, role_assessments, confidence, and limitations. The attack_chain.stages field represents static command references, not a complete shell AST or an observed execution trace.
 
@@ -123,12 +123,12 @@ python main.py analyze -f "C:\samples\example.lnk" --rules rules\lnker_hunting.y
 
 Legacy -f / -d invocations without a subcommand remain supported. The -p option prints full JSON to standard output for compatibility. Text reports accept --color auto|always|never and sanitize untrusted terminal control characters. CSV output protects sample-derived fields from formula interpretation.
 
-| Output option | Content |
-| --- | --- |
-| -j result.json | Combined configuration, summary, results, and errors |
-| -j result.jsonl | One complete analysis per line; add --summary for error accounting and statistics |
-| -j directory | One JSON file per input, plus a _batch.json manifest |
-| -c result.csv | Targets, roles, evidence IDs, taxonomy, knowledge matches, and scan results |
+| Output option         | Content                                                      |
+| --------------------- | ------------------------------------------------------------ |
+| -j result.json        | Combined configuration, summary, results, and errors         |
+| -j result.jsonl       | One complete analysis per line; add --summary for error accounting and statistics |
+| -j directory          | One JSON file per input, plus a _batch.json manifest         |
+| -c result.csv         | Targets, roles, evidence IDs, taxonomy, knowledge matches, and scan results |
 | --summary counts.json | File counts, deduplicated sample counts, primary and overlapping roles, features, and configuration |
 
 Role counts use recognized LNK files as the denominator. Duplicate SHA-256 values do not increase unique-sample counts. Hashes with conflicting role evidence are listed separately and excluded from the unique-role denominator. Multi-label counts overlap and cannot be summed into a sample total. Read failures, non-LNK files, and unknown roles are recorded separately.
@@ -199,7 +199,7 @@ STIX import converts active technique metadata from a local file. It does not ge
 
 Knowledge findings do not change the intrinsic verdict or role assignments. Executable-name matches are contextual references, and ATT&CK matches are technique candidates rather than confirmed behavior. VT rows store pack_ids; the VT batch summary retains full knowledge-pack provenance.
 
-See the [bundled context pack](lnker/data/knowledge.json), [knowledge evaluator](lnker/knowledge.py), and [rule catalog](rules/README.md). Classic YARA and YARA-X remain separate integrations through --rules and --yarax-rules.
+See the [bundled context pack](lnker/data/knowledge.json), [knowledge evaluator](lnker/knowledge.py). Classic YARA and YARA-X remain separate integrations through --rules and --yarax-rules.
 
 ### Grouping and candidate rules
 
@@ -219,10 +219,6 @@ Generate and evaluate a candidate independently:
 python main.py yara-generate --analysis "C:\results\training-cluster.json" --rule-id lnk_cluster_review --output-dir "C:\results\candidate-rules"
 python main.py yara-evaluate --bundle "C:\results\candidate-rules\lnk_cluster_review.quality.json" --positives "C:\results\held-out.json" --benign "C:\results\benign.json" --out-cluster "C:\results\out-cluster.json" --output "C:\results\quality.json"
 ~~~
-
-Outputs include portable YARA, structured YARA-X, and quality metadata. Generation, compilation, feature-profile matching, and real-engine validation are separate states. Single-sample generation is rejected by default; --allow-singleton produces an explicitly unvalidated sample-specific candidate.
-
-Deployment requires independent positive and benign samples, separation by template, real-engine scans, and evidence bound to the rule and corpus hashes. The yara-evaluate command does not scan raw files or manufacture real-engine evidence from analysis JSON. Default quality gates require at least 20 independent positive samples, 1,000 benign samples, TPR >= 0.8, and benign FPR <= 0.001. See [clustering.py](lnker/clustering.py) and [yara_generator.py](lnker/yara_generator.py) for the implemented grouping and quality criteria.
 
 ### Offline VirusTotal reports
 
@@ -265,25 +261,25 @@ parsed_only = LNKParser().parse_file(r"C:\samples\example.lnk")
 
 The analyze_file API includes semantic and taxonomy analysis by default. It performs knowledge matching only when a knowledge object is supplied. The CLI loads the bundled pack once and reuses it across the batch. Parser instances hold parse state and should not be shared across threads.
 
-| Field | Meaning |
-| --- | --- |
-| source / parse / anomalies | File identity, parse state, and structural evidence |
-| canonical | Commands, addresses, program references, decoded layers, and field provenance |
-| detection | Existing heuristic risk assessment, not a probability |
-| attack_chain | Static roles and intrinsic/dependency separation |
-| taxonomy | Three-dimensional observations, invocation categories, normalization previews, and context |
-| knowledge | Local rule matches, ATT&CK candidates, pack provenance, and limitations |
-| yara / yara_x | Optional engine status, matches, and errors |
+| Field                      | Meaning                                                      |
+| -------------------------- | ------------------------------------------------------------ |
+| source / parse / anomalies | File identity, parse state, and structural evidence          |
+| canonical                  | Commands, addresses, program references, decoded layers, and field provenance |
+| detection                  | Existing heuristic risk assessment, not a probability        |
+| attack_chain               | Static roles and intrinsic/dependency separation             |
+| taxonomy                   | Three-dimensional observations, invocation categories, normalization previews, and context |
+| knowledge                  | Local rule matches, ATT&CK candidates, pack provenance, and limitations |
+| yara / yara_x              | Optional engine status, matches, and errors                  |
 
 ## Exit codes and operational checks
 
-| Exit code | Meaning |
-| --- | --- |
-| 0 | Operation completed; not a benign verdict or deployment approval |
-| 1 | Operational, input-reading, output-writing, or scanning failure |
-| 2 | Invalid arguments, input structure, knowledge pack, or output path |
-| 3 | Requested YARA backend unavailable or rule compilation unsuccessful |
-| 4 | Rule evaluation did not satisfy the quality gates |
+| Exit code | Meaning                                                      |
+| --------- | ------------------------------------------------------------ |
+| 0         | Operation completed; not a benign verdict or deployment approval |
+| 1         | Operational, input-reading, output-writing, or scanning failure |
+| 2         | Invalid arguments, input structure, knowledge pack, or output path |
+| 3         | Requested YARA backend unavailable or rule compilation unsuccessful |
+| 4         | Rule evaluation did not satisfy the quality gates            |
 
 Inspect the current installation and interfaces without analyzing a sample:
 
@@ -303,7 +299,7 @@ Run the current rule-library checks from the project root:
 python -m unittest discover -s tests -p "test_*.py" -v
 ~~~
 
-The rule tests compile and scan inert fixtures when the optional engines are installed. Core cases run in memory; integration cases use temporary files to check scanner paths and includes. They cover positive cases, negative boundaries, and LNK format guards without executing shortcut targets. Engine-dependent tests are skipped if the relevant backend is unavailable; set LNKER_REQUIRE_RULE_ENGINES=1 to require both engines. The [validation record](rules/VALIDATION.md) reports the checked versions and results. Passing these checks does not establish real-corpus detection accuracy.
+The rule tests compile and scan inert fixtures when the optional engines are installed. Core cases run in memory; integration cases use temporary files to check scanner paths and includes. They cover positive cases, negative boundaries, and LNK format guards without executing shortcut targets. Engine-dependent tests are skipped if the relevant backend is unavailable; set LNKER_REQUIRE_RULE_ENGINES=1 to require both engines. 
 
 ## Project layout and implementation scope
 
@@ -317,12 +313,8 @@ output/                 Generated reports and historical analysis artifacts
 legacy/v1/              Historical implementation, excluded from the current entry point
 ~~~
 
-The current CLI and installable package use main.py and lnker/. The legacy/v1 tree is retained for historical reference and is not part of the current command-line pipeline. It has separate dependencies and behavior. Consult the [legacy notes](legacy/README.md) and [third-party notices](THIRD_PARTY_NOTICES.md) for provenance and source-specific requirements. Preserve those notices when redistributing relevant files.
+The current CLI and installable package use main.py and lnker/. The legacy/v1 tree is retained for historical reference and is not part of the current command-line pipeline. It has separate dependencies and behavior. 
 
-The current implementation exposes the paper's statically observable feature families, bounded parsing evidence, and role hypotheses. Historical accuracy, performance, and coverage measurements do not automatically carry over to a different checkout, rule set, or corpus.
+The current implementation exposes the statically observable feature families, bounded parsing evidence, and role hypotheses. Historical accuracy, performance, and coverage measurements do not automatically carry over to a different checkout, rule set, or corpus.
 
 The current LNKer pipeline does not execute shortcuts, request target URLs, read companion payloads, inject processes, or monitor a sandbox. Unknown ShellItem structures, arbitrary encrypted scripts, actual control flow, icon-pixel meaning, payload maliciousness, and attacker attribution require independent analysis.
-
-### Language and evidence preservation
-
-Project-authored documentation, comments, docstrings, and diagnostics use English. Original sample strings, filenames, filesystem paths, report contents, metadata, author attribution, and license or source notices retain their original text. Translating evidence would alter the object being analyzed; archived outputs are preserved as produced.
