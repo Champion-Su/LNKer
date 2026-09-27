@@ -1,0 +1,202 @@
+{
+  "schema_version": 1,
+  "id": "lnker-core-context",
+  "version": "2026.09.22",
+  "name": "LNKer static attack-chain context",
+  "description": "Curated technique references and observational rules for recovered shortcut commands. Technique candidates describe static intent and do not establish execution or maliciousness.",
+  "sources": [
+    {"name": "MITRE ATT&CK", "url": "https://attack.mitre.org/", "accessed": "2026-09-22"},
+    {"name": "Microsoft Windows commands", "url": "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/windows-commands", "accessed": "2026-09-22"},
+    {"name": "Microsoft MS-SHLLINK", "url": "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-shllink/16cb4ca1-9339-4d0c-a68d-bf1d6cc0f943", "accessed": "2026-09-22"},
+    {"name": "Cisco Talos: Gamaredon LNK campaign", "url": "https://blog.talosintelligence.com/gamaredon-campaign-distribute-remcos/", "accessed": "2026-09-22"},
+    {"name": "AhnLab: Certificate-disguised LNK distribution", "url": "https://asec.ahnlab.com/en/65076/", "accessed": "2026-09-22"},
+    {"name": "Splunk: LNK phishing analysis", "url": "https://www.splunk.com/en_us/blog/security/lnk-phishing-analysis-simulation.html", "accessed": "2026-09-22"},
+    {"name": "Trend Micro: Windows shortcut argument padding", "url": "https://www.trendmicro.com/en_us/research/25/c/windows-shortcut-zero-day-exploit.html", "accessed": "2026-09-22"}
+  ],
+  "techniques": [
+    {"id": "T1204.002", "name": "User Execution: Malicious File", "url": "https://attack.mitre.org/techniques/T1204/002/", "description": "User opening of a malicious file is an execution opportunity. A shortcut alone cannot establish that a user opened it."},
+    {"id": "T1036", "name": "Masquerading", "url": "https://attack.mitre.org/techniques/T1036/", "description": "Names, presentation, and other artifact properties can disguise purpose. Context is required to distinguish deception from normal customization."},
+    {"id": "T1027", "name": "Obfuscated Files or Information", "url": "https://attack.mitre.org/techniques/T1027/", "description": "Transformations may obscure readable command or file content. Encoding is not a maliciousness verdict."},
+    {"id": "T1059.001", "name": "Command and Scripting Interpreter: PowerShell", "url": "https://attack.mitre.org/techniques/T1059/001/", "description": "PowerShell can interpret commands and scripts. Its appearance in a shortcut is an observation of intended invocation."},
+    {"id": "T1059.003", "name": "Command and Scripting Interpreter: Windows Command Shell", "url": "https://attack.mitre.org/techniques/T1059/003/", "description": "Windows command-shell invocation can connect operations within a shortcut command."},
+    {"id": "T1218.005", "name": "System Binary Proxy Execution: Mshta", "url": "https://attack.mitre.org/techniques/T1218/005/", "description": "Mshta can pass execution to HTA or script content. Naming the program alone does not establish proxy execution."},
+    {"id": "T1218.010", "name": "System Binary Proxy Execution: Regsvr32", "url": "https://attack.mitre.org/techniques/T1218/010/", "description": "Regsvr32 can invoke registration or scriptlet functionality. The referenced content needs separate assessment."},
+    {"id": "T1218.011", "name": "System Binary Proxy Execution: Rundll32", "url": "https://attack.mitre.org/techniques/T1218/011/", "description": "Rundll32 can transfer control to a DLL entry point. A matching name does not authenticate the target binary."},
+    {"id": "T1105", "name": "Ingress Tool Transfer", "url": "https://attack.mitre.org/techniques/T1105/", "description": "An explicit remote retrieval operation can bring another artifact into an execution chain. A remote URL alone does not demonstrate retrieval."},
+    {"id": "T1140", "name": "Deobfuscate/Decode Files or Information", "url": "https://attack.mitre.org/techniques/T1140/", "description": "Explicit decoding operations may prepare an intermediate artifact. Encoded content, extraction, or a generic staging role alone does not establish a decoding operation."},
+    {"id": "T1564.003", "name": "Hide Artifacts: Hidden Window", "url": "https://attack.mitre.org/techniques/T1564/003/", "description": "Command options can request hidden windows. Such options also occur in ordinary administration, and actual window visibility requires runtime observation."}
+  ],
+  "executables": [
+    {"id": "powershell", "name": "PowerShell", "aliases": ["powershell.exe", "pwsh.exe", "powershell", "pwsh"], "description": "Command and scripting interpreter; can be used for legitimate administration as well as multi-stage shortcut commands.", "techniques": ["T1059.001"], "references": ["https://attack.mitre.org/techniques/T1059/001/"]},
+    {"id": "cmd", "name": "Windows Command Shell", "aliases": ["cmd.exe", "cmd"], "description": "Command interpreter used to connect shell operations and invoke other programs.", "techniques": ["T1059.003"], "references": ["https://attack.mitre.org/techniques/T1059/003/"]},
+    {"id": "mshta", "name": "Microsoft HTML Application Host", "aliases": ["mshta.exe", "mshta"], "description": "Host for HTML applications and script content; handoff evidence is needed to infer a linker role.", "techniques": ["T1218.005"], "references": ["https://attack.mitre.org/techniques/T1218/005/"]},
+    {"id": "rundll32", "name": "Rundll32", "aliases": ["rundll32.exe", "rundll32"], "description": "Utility that invokes a DLL entry point. Library reputation is independent of shortcut intent.", "techniques": ["T1218.011"], "references": ["https://attack.mitre.org/techniques/T1218/011/"]},
+    {"id": "regsvr32", "name": "Regsvr32", "aliases": ["regsvr32.exe", "regsvr32"], "description": "Component registration utility whose command line may refer to a DLL or scriptlet.", "techniques": ["T1218.010"], "references": ["https://attack.mitre.org/techniques/T1218/010/"]},
+    {"id": "certutil", "name": "Certificate Services utility", "aliases": ["certutil.exe", "certutil"], "description": "Certificate management utility with URL cache and encoding operations; operation-specific evidence is needed.", "techniques": ["T1105"], "references": ["https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/certutil"]},
+    {"id": "bitsadmin", "name": "BITS administration utility", "aliases": ["bitsadmin.exe", "bitsadmin"], "description": "Utility for managing background transfer jobs. A transfer request is distinct from evidence of completed network activity.", "techniques": ["T1105"], "references": ["https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/bitsadmin-transfer"]}
+  ],
+  "rules": [
+    {
+      "id": "KB_POWERSHELL_COMMAND",
+      "name": "PowerShell command reference",
+      "description": "A recovered executable reference names PowerShell and the shortcut supplies arguments. This supports an interpreter candidate, not confirmed execution.",
+      "severity": "informational",
+      "techniques": ["T1059.001"],
+      "tags": ["execution", "interpreter"],
+      "references": ["https://attack.mitre.org/techniques/T1059/001/"],
+      "when": {"all": [
+        {"any": [{"field": "canonical.executables", "op": "equals", "value": "powershell.exe"}, {"field": "canonical.executables", "op": "equals", "value": "pwsh.exe"}]},
+        {"field": "canonical.arguments_raw", "op": "exists"}
+      ]}
+    },
+    {
+      "id": "KB_COMMAND_SHELL",
+      "name": "Windows command-shell reference",
+      "description": "The recovered command names cmd.exe and supplies arguments. The command can be administrative or malicious.",
+      "severity": "informational",
+      "techniques": ["T1059.003"],
+      "tags": ["execution", "interpreter"],
+      "references": ["https://attack.mitre.org/techniques/T1059/003/"],
+      "when": {"all": [{"field": "canonical.executables", "op": "equals", "value": "cmd.exe"}, {"field": "canonical.arguments_raw", "op": "exists"}]}
+    },
+    {
+      "id": "KB_EXPLICIT_TRANSFER",
+      "name": "Remote retrieval intent",
+      "description": "LNKer's static rules found a retrieval action and a remote URL supporting a downloader role. Transfer success is not observable in a shortcut.",
+      "severity": "medium",
+      "techniques": ["T1105"],
+      "tags": ["handoff", "downloader"],
+      "references": ["https://attack.mitre.org/techniques/T1105/", "https://blog.talosintelligence.com/gamaredon-campaign-distribute-remcos/"],
+      "when": {"any": [{"field": "attack_chain.primary_role", "op": "equals", "value": "downloader"}, {"field": "attack_chain.secondary_roles", "op": "equals", "value": "downloader"}]}
+    },
+    {
+      "id": "KB_OBFUSCATED_COMMAND",
+      "name": "Command transformation evidence",
+      "description": "A static command-normalization rule observed an encoding or obfuscation pattern. Legitimate commands may also use these transformations.",
+      "severity": "low",
+      "techniques": ["T1027"],
+      "tags": ["evasion", "command-transformation"],
+      "references": ["https://attack.mitre.org/techniques/T1027/"],
+      "when": {"field": "canonical.obfuscation.*.rule_id", "op": "exists"}
+    },
+    {
+      "id": "KB_MSHTA_HANDOFF",
+      "name": "Mshta with static handoff evidence",
+      "description": "Mshta is referenced and LNKer recovered companion or remote handoff evidence. This is a proxy-execution candidate, without a verdict on the referenced resource.",
+      "severity": "medium",
+      "techniques": ["T1218.005"],
+      "tags": ["handoff", "linker"],
+      "references": ["https://attack.mitre.org/techniques/T1218/005/"],
+      "when": {"all": [{"field": "canonical.executables", "op": "equals", "value": "mshta.exe"}, {"any": [{"field": "attack_chain.primary_role", "op": "equals", "value": "linker"}, {"field": "attack_chain.secondary_roles", "op": "equals", "value": "linker"}]}]}
+    },
+    {
+      "id": "KB_RUNDLL32_HANDOFF",
+      "name": "Rundll32 with static handoff evidence",
+      "description": "Rundll32 is referenced alongside a statically supported linker role. The library's behavior and the existence of the target remain unverified.",
+      "severity": "medium",
+      "techniques": ["T1218.011"],
+      "tags": ["handoff", "linker"],
+      "references": ["https://attack.mitre.org/techniques/T1218/011/"],
+      "when": {"all": [{"field": "canonical.executables", "op": "equals", "value": "rundll32.exe"}, {"any": [{"field": "attack_chain.primary_role", "op": "equals", "value": "linker"}, {"field": "attack_chain.secondary_roles", "op": "equals", "value": "linker"}]}]}
+    },
+    {
+      "id": "KB_REGSVR32_HANDOFF",
+      "name": "Regsvr32 with static handoff evidence",
+      "description": "Regsvr32 is referenced alongside a statically supported linker role. Registration or scriptlet execution is a candidate requiring command and payload review.",
+      "severity": "medium",
+      "techniques": ["T1218.010"],
+      "tags": ["handoff", "linker"],
+      "references": ["https://attack.mitre.org/techniques/T1218/010/"],
+      "when": {"all": [{"field": "canonical.executables", "op": "equals", "value": "regsvr32.exe"}, {"any": [{"field": "attack_chain.primary_role", "op": "equals", "value": "linker"}, {"field": "attack_chain.secondary_roles", "op": "equals", "value": "linker"}]}]}
+    },
+    {
+      "id": "KB_DOUBLE_EXTENSION",
+      "name": "Document-style shortcut filename",
+      "description": "A recovered filename contains a recognizable extension before .lnk. This presentation pattern needs review in its delivery context.",
+      "severity": "low",
+      "techniques": ["T1036"],
+      "tags": ["deception", "filename"],
+      "references": ["https://attack.mitre.org/techniques/T1036/", "https://blog.talosintelligence.com/gamaredon-campaign-distribute-remcos/"],
+      "when": {"field": "taxonomy.features.*.rule_id", "op": "equals", "value": "TX_DEC_DOUBLE_EXTENSION"}
+    },
+    {
+      "id": "KB_BIDI_PRESENTATION",
+      "name": "Bidirectional presentation controls",
+      "description": "A recovered text field contains a bidirectional control character. Language and rendering context must be considered before interpreting it as concealment.",
+      "severity": "low",
+      "techniques": ["T1036"],
+      "tags": ["deception", "text-presentation"],
+      "references": ["https://attack.mitre.org/techniques/T1036/"],
+      "when": {"field": "taxonomy.features.*.rule_id", "op": "equals", "value": "TX_DEC_BIDI_CONTROL"}
+    },
+    {
+      "id": "KB_DOCUMENT_PRESENTATION",
+      "name": "Document presentation with an indirect target",
+      "description": "Document-oriented icon or description metadata, or a traversal-and-lure combination, accompanies an interpreter or handoff. Icon pixels and actual user presentation are not inspected.",
+      "severity": "low",
+      "techniques": ["T1036"],
+      "tags": ["deception", "metadata"],
+      "references": ["https://attack.mitre.org/techniques/T1036/", "https://www.splunk.com/en_us/blog/security/lnk-phishing-analysis-simulation.html", "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-shllink/16cb4ca1-9339-4d0c-a68d-bf1d6cc0f943"],
+      "when": {"any": [
+        {"field": "taxonomy.features.*.rule_id", "op": "equals", "value": "TX_DEC_ICON_TARGET_HINT"},
+        {"field": "taxonomy.features.*.rule_id", "op": "equals", "value": "TX_DEC_DESCRIPTION_TARGET_HINT"},
+        {"field": "taxonomy.features.*.rule_id", "op": "equals", "value": "TX_DEC_TRAVERSAL_LURE_CONTEXT"}
+      ]}
+    },
+    {
+      "id": "KB_ARGUMENT_PADDING",
+      "name": "Long whitespace in shortcut arguments",
+      "description": "The shortcut arguments contain a long whitespace run. This is a static inspection concern; properties-dialog clipping and deliberate concealment are not established.",
+      "severity": "low",
+      "techniques": ["T1027"],
+      "tags": ["deception", "argument-padding"],
+      "references": ["https://attack.mitre.org/techniques/T1027/", "https://www.trendmicro.com/en_us/research/25/c/windows-shortcut-zero-day-exploit.html"],
+      "when": {"field": "taxonomy.features.*.rule_id", "op": "equals", "value": "TX_DEC_ARGUMENT_PADDING"}
+    },
+    {
+      "id": "KB_HIDDEN_WINDOW_REQUEST",
+      "name": "Explicit hidden-window request",
+      "description": "The PowerShell command requests a hidden window. The header's minimized-window value or stored target HIDDEN attribute alone is insufficient for this rule.",
+      "severity": "low",
+      "techniques": ["T1564.003"],
+      "tags": ["evasion", "window-presentation"],
+      "references": ["https://attack.mitre.org/techniques/T1564/003/", "https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-shllink/c3376b21-0931-45e4-b2fc-a48ac0e60d15"],
+      "when": {"field": "taxonomy.features.*.rule_id", "op": "equals", "value": "TX_EVA_HIDDEN_WINDOW_REQUEST"}
+    },
+    {
+      "id": "KB_DECODE_STAGE",
+      "name": "Explicit decoding within a supported stage",
+      "description": "The shortcut has both a supported stager role and a decoding-specific evidence rule. Base64 text, an overlay, an archive command, or writing a file alone does not satisfy this rule.",
+      "severity": "medium",
+      "techniques": ["T1140"],
+      "tags": ["evasion", "stager", "decode"],
+      "references": ["https://attack.mitre.org/techniques/T1140/", "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/certutil"],
+      "when": {"all": [
+        {"any": [{"field": "attack_chain.primary_role", "op": "equals", "value": "stager"}, {"field": "attack_chain.secondary_roles", "op": "equals", "value": "stager"}]},
+        {"field": "attack_chain.evidence.*.rule_id", "op": "equals", "value": "AC_STAGE_BASE64_DECODE"}
+      ]}
+    },
+    {
+      "id": "KB_STRUCTURE_REVIEW",
+      "name": "Recoverable structural ambiguity",
+      "description": "Encoding, shell-item, or size/boundary observations affect the confidence of static inspection. Damage, alternate encodings, and nonstandard producers remain possible explanations; no technique is asserted by this rule.",
+      "severity": "informational",
+      "tags": ["evasion", "structure", "manual-review"],
+      "references": ["https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-shllink/16cb4ca1-9339-4d0c-a68d-bf1d6cc0f943"],
+      "when": {"any": [
+        {"field": "taxonomy.features.*.rule_id", "op": "equals", "value": "TX_EVA_ENCODING"},
+        {"field": "taxonomy.features.*.rule_id", "op": "equals", "value": "TX_EVA_SHELL_ITEM"},
+        {"field": "taxonomy.features.*.rule_id", "op": "equals", "value": "TX_EVA_LENGTH_OR_BOUNDARY"}
+      ]}
+    },
+    {
+      "id": "KB_POST_TERMINAL_DATA",
+      "name": "Data after the shortcut terminal block",
+      "description": "The parser reports bytes after the terminal block. This observation does not classify those bytes as a payload, infer a stager role, or assert downstream execution.",
+      "severity": "informational",
+      "tags": ["evasion", "structure", "manual-review"],
+      "references": ["https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-shllink/16cb4ca1-9339-4d0c-a68d-bf1d6cc0f943", "https://asec.ahnlab.com/en/65076/"],
+      "when": {"field": "taxonomy.features.*.rule_id", "op": "equals", "value": "TX_EVA_POST_TERMINAL_DATA"}
+    }
+  ]
+}

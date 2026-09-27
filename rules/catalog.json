@@ -1,0 +1,1736 @@
+{
+  "schema_version": 1,
+  "version": "2026.09.22",
+  "quality_status": "candidate_only",
+  "rule_count": 36,
+  "evidence_boundary": "Literal co-occurrence for analyst triage; no execution, maliciousness, role reassignment, attribution, or accuracy guarantee.",
+  "fixture_boundary": "Inert string fixtures, some intentionally incomplete commands. They validate matching predicates, not runtime behavior.",
+  "rules": [
+    {
+      "id": "LNKer_LNK_Downloader_Command",
+      "category": "retrieval",
+      "techniques": [
+        "T1105"
+      ],
+      "description": "Broad retrieval-tool, transfer-action and remote-address co-occurrence.",
+      "references": [
+        "https://attack.mitre.org/techniques/T1105/"
+      ],
+      "groups": [
+        {
+          "scope": "command",
+          "any": [
+            "powershell.exe",
+            "pwsh.exe",
+            "curl.exe",
+            "certutil.exe",
+            "bitsadmin.exe"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "Invoke-WebRequest",
+            "DownloadString",
+            "DownloadFile",
+            "-urlcache",
+            "/transfer",
+            "--output"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "https://",
+            "http://"
+          ]
+        }
+      ],
+      "positive": {
+        "target": "powershell.exe",
+        "arguments": "Invoke-WebRequest https://example.invalid/fixture"
+      },
+      "negatives": [
+        {
+          "target": "powershell.exe",
+          "arguments": "Write-Output https://example.invalid/fixture"
+        },
+        {
+          "target": "notepad.exe",
+          "arguments": "https://example.invalid/fixture"
+        }
+      ]
+    },
+    {
+      "id": "LNKer_LNK_Remote_Proxy_Execution",
+      "category": "handoff",
+      "techniques": [
+        "T1218"
+      ],
+      "description": "Remote resource referenced with a proxy or script host; no download claim.",
+      "references": [
+        "https://attack.mitre.org/techniques/T1218/"
+      ],
+      "groups": [
+        {
+          "scope": "command",
+          "any": [
+            "mshta.exe",
+            "regsvr32.exe",
+            "rundll32.exe",
+            "wscript.exe",
+            "cscript.exe"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "https://",
+            "http://"
+          ]
+        }
+      ],
+      "positive": {
+        "target": "mshta.exe",
+        "arguments": "https://example.invalid/fixture.hta"
+      },
+      "negatives": [
+        {
+          "target": "chrome.exe",
+          "arguments": "https://example.invalid/fixture.hta"
+        },
+        {
+          "target": "mshta.exe",
+          "arguments": "local-fixture.hta"
+        }
+      ]
+    },
+    {
+      "id": "LNKer_LNK_Staging_Command",
+      "category": "staging",
+      "techniques": [
+        "T1140"
+      ],
+      "description": "Interpreter context contains decoding and writing markers.",
+      "references": [
+        "https://attack.mitre.org/techniques/T1140/"
+      ],
+      "groups": [
+        {
+          "scope": "command",
+          "any": [
+            "cmd.exe",
+            "powershell.exe",
+            "pwsh.exe"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "FromBase64String",
+            "-decode "
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "WriteAllBytes",
+            "Set-Content",
+            "Out-File"
+          ]
+        }
+      ],
+      "positive": {
+        "target": "powershell.exe",
+        "arguments": "FromBase64String WriteAllBytes fixture"
+      },
+      "negatives": [
+        {
+          "target": "powershell.exe",
+          "arguments": "FromBase64String fixture"
+        },
+        {
+          "target": "powershell.exe",
+          "arguments": "Set-Content fixture.txt"
+        }
+      ]
+    },
+    {
+      "id": "LNKer_LNK_Recycle_Bin_Proxy",
+      "category": "handoff",
+      "techniques": [
+        "T1218"
+      ],
+      "description": "Proxy references executable-like content in a recycle-bin-like path.",
+      "references": [
+        "https://attack.mitre.org/techniques/T1218/"
+      ],
+      "groups": [
+        {
+          "scope": "command",
+          "any": [
+            "rundll32.exe",
+            "cmd.exe"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "RECYCLER\\",
+            "RECYCLER.BIN\\",
+            "$Recycle.Bin\\"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            ".dll,",
+            ".exe",
+            ".com",
+            ".cpl"
+          ]
+        }
+      ],
+      "positive": {
+        "target": "rundll32.exe",
+        "arguments": "C:\\RECYCLER\\fixture.dll,Entry"
+      },
+      "negatives": [
+        {
+          "target": "rundll32.exe",
+          "arguments": "C:\\ordinary\\fixture.dll,Entry"
+        },
+        {
+          "target": "cmd.exe",
+          "arguments": "/c dir C:\\RECYCLER\\"
+        }
+      ],
+      "raw_guard": {
+        "regex": "(RECYCLER(\\.BIN)?|\\$Recycle\\.Bin)\\\\[^\\r\\n\\x00]{1,260}\\.(exe|com|cpl|dll)",
+        "reason": "Tie the payload extension to the recycle-bin-like path, not the host basename."
+      }
+    },
+    {
+      "id": "LNKer_LNK_PowerShell_WebRequest_Save",
+      "category": "retrieval",
+      "techniques": [
+        "T1105"
+      ],
+      "description": "PowerShell web request includes an output-file argument.",
+      "references": [
+        "https://attack.mitre.org/techniques/T1105/"
+      ],
+      "groups": [
+        {
+          "scope": "command",
+          "any": [
+            "powershell.exe",
+            "pwsh.exe"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "Invoke-WebRequest",
+            "Invoke-RestMethod"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "-OutFile"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "https://",
+            "http://"
+          ]
+        }
+      ],
+      "positive": {
+        "target": "powershell.exe",
+        "arguments": "Invoke-WebRequest https://example.invalid/fixture -OutFile fixture.bin"
+      },
+      "negatives": [
+        {
+          "target": "powershell.exe",
+          "arguments": "Invoke-WebRequest https://example.invalid/fixture"
+        },
+        {
+          "target": "powershell.exe",
+          "arguments": "Get-Content fixture.txt"
+        }
+      ]
+    },
+    {
+      "id": "LNKer_LNK_PowerShell_WebClient_Save",
+      "category": "retrieval",
+      "techniques": [
+        "T1105"
+      ],
+      "description": "WebClient and DownloadFile markers occur with a remote address.",
+      "references": [
+        "https://attack.mitre.org/techniques/T1105/"
+      ],
+      "groups": [
+        {
+          "scope": "command",
+          "any": [
+            "powershell.exe",
+            "pwsh.exe"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "Net.WebClient"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "DownloadFile"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "https://",
+            "http://"
+          ]
+        }
+      ],
+      "positive": {
+        "target": "powershell.exe",
+        "arguments": "Net.WebClient DownloadFile https://example.invalid/fixture"
+      },
+      "negatives": [
+        {
+          "target": "powershell.exe",
+          "arguments": "Net.WebClient https://example.invalid/fixture"
+        },
+        {
+          "target": "powershell.exe",
+          "arguments": "DownloadFile local-fixture"
+        }
+      ]
+    },
+    {
+      "id": "LNKer_LNK_PowerShell_Remote_Expression",
+      "category": "retrieval",
+      "techniques": [
+        "T1105"
+      ],
+      "description": "Remote string retrieval and expression-evaluation markers co-occur.",
+      "references": [
+        "https://attack.mitre.org/techniques/T1105/"
+      ],
+      "groups": [
+        {
+          "scope": "command",
+          "any": [
+            "powershell.exe",
+            "pwsh.exe"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "DownloadString"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "Invoke-Expression",
+            "iex "
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "https://",
+            "http://"
+          ]
+        }
+      ],
+      "positive": {
+        "target": "powershell.exe",
+        "arguments": "Invoke-Expression DownloadString https://example.invalid/fixture"
+      },
+      "negatives": [
+        {
+          "target": "powershell.exe",
+          "arguments": "DownloadString https://example.invalid/fixture"
+        },
+        {
+          "target": "powershell.exe",
+          "arguments": "Invoke-Expression fixture"
+        }
+      ]
+    },
+    {
+      "id": "LNKer_LNK_Certutil_URLCache",
+      "category": "retrieval",
+      "techniques": [
+        "T1105"
+      ],
+      "description": "Certutil URL-cache transfer request with a remote address.",
+      "references": [
+        "https://attack.mitre.org/techniques/T1105/"
+      ],
+      "groups": [
+        {
+          "scope": "command",
+          "any": [
+            "certutil.exe"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "-urlcache"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "https://",
+            "http://"
+          ]
+        }
+      ],
+      "positive": {
+        "target": "certutil.exe",
+        "arguments": "-urlcache -f https://example.invalid/fixture fixture.bin"
+      },
+      "negatives": [
+        {
+          "target": "certutil.exe",
+          "arguments": "-urlcache *"
+        },
+        {
+          "target": "certutil.exe",
+          "arguments": "-dump fixture.cer"
+        }
+      ]
+    },
+    {
+      "id": "LNKer_LNK_BITS_Transfer",
+      "category": "retrieval",
+      "techniques": [
+        "T1105"
+      ],
+      "description": "BITS transfer command references a remote resource.",
+      "references": [
+        "https://attack.mitre.org/techniques/T1105/"
+      ],
+      "groups": [
+        {
+          "scope": "command",
+          "any": [
+            "bitsadmin.exe"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "/transfer"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "https://",
+            "http://"
+          ]
+        }
+      ],
+      "positive": {
+        "target": "bitsadmin.exe",
+        "arguments": "/transfer fixture https://example.invalid/fixture fixture.bin"
+      },
+      "negatives": [
+        {
+          "target": "bitsadmin.exe",
+          "arguments": "/list /allusers"
+        },
+        {
+          "target": "bitsadmin.exe",
+          "arguments": "/transfer fixture local-source local-target"
+        }
+      ]
+    },
+    {
+      "id": "LNKer_LNK_Curl_Save",
+      "category": "retrieval",
+      "techniques": [
+        "T1105"
+      ],
+      "description": "Curl remote request contains an explicit output option.",
+      "references": [
+        "https://attack.mitre.org/techniques/T1105/"
+      ],
+      "groups": [
+        {
+          "scope": "command",
+          "any": [
+            "curl.exe"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "--output",
+            "-o "
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "https://",
+            "http://"
+          ]
+        }
+      ],
+      "positive": {
+        "target": "curl.exe",
+        "arguments": "https://example.invalid/fixture --output fixture.bin"
+      },
+      "negatives": [
+        {
+          "target": "curl.exe",
+          "arguments": "--head https://example.invalid/fixture"
+        },
+        {
+          "target": "curl.exe",
+          "arguments": "--output fixture.bin file:///fixture"
+        }
+      ]
+    },
+    {
+      "id": "LNKer_LNK_Wget_Save",
+      "category": "retrieval",
+      "techniques": [
+        "T1105"
+      ],
+      "description": "Wget remote request contains an output-document option.",
+      "references": [
+        "https://attack.mitre.org/techniques/T1105/"
+      ],
+      "groups": [
+        {
+          "scope": "command",
+          "any": [
+            "wget.exe"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "--output-document",
+            "-O "
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "https://",
+            "http://"
+          ]
+        }
+      ],
+      "positive": {
+        "target": "wget.exe",
+        "arguments": "https://example.invalid/fixture --output-document fixture.bin"
+      },
+      "negatives": [
+        {
+          "target": "wget.exe",
+          "arguments": "--spider https://example.invalid/fixture"
+        },
+        {
+          "target": "wget.exe",
+          "arguments": "--help"
+        }
+      ]
+    },
+    {
+      "id": "LNKer_LNK_Msiexec_Remote_Install",
+      "category": "handoff",
+      "techniques": [
+        "T1218"
+      ],
+      "description": "Windows Installer request references a remote package.",
+      "references": [
+        "https://attack.mitre.org/techniques/T1218/"
+      ],
+      "groups": [
+        {
+          "scope": "command",
+          "any": [
+            "msiexec.exe"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "/i ",
+            "/package "
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "https://",
+            "http://"
+          ]
+        }
+      ],
+      "positive": {
+        "target": "msiexec.exe",
+        "arguments": "/i https://example.invalid/fixture.msi"
+      },
+      "negatives": [
+        {
+          "target": "msiexec.exe",
+          "arguments": "/i local-fixture.msi"
+        },
+        {
+          "target": "msiexec.exe",
+          "arguments": "/help https://example.invalid/fixture"
+        }
+      ]
+    },
+    {
+      "id": "LNKer_LNK_Mshta_Remote_HTA",
+      "category": "handoff",
+      "techniques": [
+        "T1218"
+      ],
+      "description": "MSHTA target references an HTA-like remote resource.",
+      "references": [
+        "https://attack.mitre.org/techniques/T1218/"
+      ],
+      "groups": [
+        {
+          "scope": "command",
+          "any": [
+            "mshta.exe"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "https://",
+            "http://"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            ".hta"
+          ]
+        }
+      ],
+      "positive": {
+        "target": "mshta.exe",
+        "arguments": "https://example.invalid/fixture.hta"
+      },
+      "negatives": [
+        {
+          "target": "mshta.exe",
+          "arguments": "local-fixture.hta"
+        },
+        {
+          "target": "chrome.exe",
+          "arguments": "https://example.invalid/fixture.hta"
+        }
+      ]
+    },
+    {
+      "id": "LNKer_LNK_Regsvr32_Remote_Scriptlet",
+      "category": "handoff",
+      "techniques": [
+        "T1218"
+      ],
+      "description": "Regsvr32 scriptlet markers and a remote installation parameter co-occur.",
+      "references": [
+        "https://attack.mitre.org/techniques/T1218/"
+      ],
+      "groups": [
+        {
+          "scope": "command",
+          "any": [
+            "regsvr32.exe"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "scrobj.dll"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "/i:"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "https://",
+            "http://"
+          ]
+        }
+      ],
+      "positive": {
+        "target": "regsvr32.exe",
+        "arguments": "/i:https://example.invalid/fixture.sct scrobj.dll"
+      },
+      "negatives": [
+        {
+          "target": "regsvr32.exe",
+          "arguments": "fixture.dll"
+        },
+        {
+          "target": "regsvr32.exe",
+          "arguments": "/i:local-fixture.sct scrobj.dll"
+        }
+      ]
+    },
+    {
+      "id": "LNKer_LNK_Rundll32_Script_Protocol",
+      "category": "handoff",
+      "techniques": [
+        "T1218"
+      ],
+      "description": "Rundll32 script-protocol and HTML-application entrypoint markers.",
+      "references": [
+        "https://attack.mitre.org/techniques/T1218/"
+      ],
+      "groups": [
+        {
+          "scope": "command",
+          "any": [
+            "rundll32.exe"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "javascript:",
+            "vbscript:"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "RunHTMLApplication"
+          ]
+        }
+      ],
+      "positive": {
+        "target": "rundll32.exe",
+        "arguments": "javascript: RunHTMLApplication fixture"
+      },
+      "negatives": [
+        {
+          "target": "rundll32.exe",
+          "arguments": "shell32.dll,Control_RunDLL fixture.cpl"
+        },
+        {
+          "target": "notepad.exe",
+          "arguments": "javascript: RunHTMLApplication fixture"
+        }
+      ]
+    },
+    {
+      "id": "LNKer_LNK_Rundll32_DLL_Entry",
+      "category": "handoff",
+      "techniques": [
+        "T1218"
+      ],
+      "description": "Rundll32 references a DLL export; legitimate administration can match.",
+      "references": [
+        "https://attack.mitre.org/techniques/T1218/"
+      ],
+      "groups": [
+        {
+          "scope": "command",
+          "any": [
+            "rundll32.exe"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            ".dll,"
+          ]
+        }
+      ],
+      "positive": {
+        "target": "rundll32.exe",
+        "arguments": "fixture.dll,Entry"
+      },
+      "negatives": [
+        {
+          "target": "rundll32.exe",
+          "arguments": "fixture.txt"
+        },
+        {
+          "target": "notepad.exe",
+          "arguments": "fixture.dll,Entry"
+        }
+      ]
+    },
+    {
+      "id": "LNKer_LNK_Rundll32_ControlPanel",
+      "category": "handoff",
+      "techniques": [
+        "T1218"
+      ],
+      "description": "Control-panel proxy handoff references a CPL artifact.",
+      "references": [
+        "https://attack.mitre.org/techniques/T1218/"
+      ],
+      "groups": [
+        {
+          "scope": "command",
+          "any": [
+            "rundll32.exe"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "Control_RunDLL"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            ".cpl"
+          ]
+        }
+      ],
+      "positive": {
+        "target": "rundll32.exe",
+        "arguments": "shell32.dll,Control_RunDLL fixture.cpl"
+      },
+      "negatives": [
+        {
+          "target": "rundll32.exe",
+          "arguments": "shell32.dll,Control_RunDLL"
+        },
+        {
+          "target": "notepad.exe",
+          "arguments": "fixture.cpl"
+        }
+      ]
+    },
+    {
+      "id": "LNKer_LNK_MSBuild_Project",
+      "category": "handoff",
+      "techniques": [
+        "T1127.001"
+      ],
+      "description": "MSBuild project invocation; project contents and intent are unverified.",
+      "references": [
+        "https://attack.mitre.org/techniques/T1127/001/"
+      ],
+      "groups": [
+        {
+          "scope": "command",
+          "any": [
+            "msbuild.exe"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            ".csproj",
+            ".vbproj",
+            ".proj"
+          ]
+        }
+      ],
+      "positive": {
+        "target": "msbuild.exe",
+        "arguments": "fixture.csproj"
+      },
+      "negatives": [
+        {
+          "target": "msbuild.exe",
+          "arguments": "/help"
+        },
+        {
+          "target": "notepad.exe",
+          "arguments": "fixture.csproj"
+        }
+      ]
+    },
+    {
+      "id": "LNKer_LNK_InstallUtil_Assembly",
+      "category": "handoff",
+      "techniques": [
+        "T1218"
+      ],
+      "description": "InstallUtil assembly registration/unregistration context.",
+      "references": [
+        "https://attack.mitre.org/techniques/T1218/"
+      ],
+      "groups": [
+        {
+          "scope": "command",
+          "any": [
+            "installutil.exe"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "/U ",
+            "/uninstall "
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            ".dll",
+            ".exe"
+          ]
+        }
+      ],
+      "positive": {
+        "target": "installutil.exe",
+        "arguments": "/U fixture.dll"
+      },
+      "negatives": [
+        {
+          "target": "installutil.exe",
+          "arguments": "/help"
+        },
+        {
+          "target": "notepad.exe",
+          "arguments": "/U fixture.dll"
+        }
+      ]
+    },
+    {
+      "id": "LNKer_LNK_Regasm_Assembly",
+      "category": "handoff",
+      "techniques": [
+        "T1218"
+      ],
+      "description": "Regasm registration context references a managed assembly.",
+      "references": [
+        "https://attack.mitre.org/techniques/T1218/"
+      ],
+      "groups": [
+        {
+          "scope": "command",
+          "any": [
+            "regasm.exe"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            ".dll"
+          ]
+        }
+      ],
+      "positive": {
+        "target": "regasm.exe",
+        "arguments": "fixture.dll"
+      },
+      "negatives": [
+        {
+          "target": "regasm.exe",
+          "arguments": "/help"
+        },
+        {
+          "target": "notepad.exe",
+          "arguments": "fixture.dll"
+        }
+      ]
+    },
+    {
+      "id": "LNKer_LNK_Regsvcs_Assembly",
+      "category": "handoff",
+      "techniques": [
+        "T1218"
+      ],
+      "description": "Regsvcs registration context references a managed assembly.",
+      "references": [
+        "https://attack.mitre.org/techniques/T1218/"
+      ],
+      "groups": [
+        {
+          "scope": "command",
+          "any": [
+            "regsvcs.exe"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            ".dll"
+          ]
+        }
+      ],
+      "positive": {
+        "target": "regsvcs.exe",
+        "arguments": "fixture.dll"
+      },
+      "negatives": [
+        {
+          "target": "regsvcs.exe",
+          "arguments": "/help"
+        },
+        {
+          "target": "notepad.exe",
+          "arguments": "fixture.dll"
+        }
+      ]
+    },
+    {
+      "id": "LNKer_LNK_WMIC_Process_Create",
+      "category": "handoff",
+      "techniques": [
+        "T1047"
+      ],
+      "description": "WMIC process-create request names a command interpreter.",
+      "references": [
+        "https://attack.mitre.org/techniques/T1047/"
+      ],
+      "groups": [
+        {
+          "scope": "command",
+          "any": [
+            "wmic.exe"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "process call create"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "cmd.exe",
+            "powershell.exe",
+            "pwsh.exe"
+          ]
+        }
+      ],
+      "positive": {
+        "target": "wmic.exe",
+        "arguments": "process call create \"cmd.exe /c echo fixture\""
+      },
+      "negatives": [
+        {
+          "target": "wmic.exe",
+          "arguments": "process list brief"
+        },
+        {
+          "target": "wmic.exe",
+          "arguments": "process get Name,ProcessId"
+        }
+      ]
+    },
+    {
+      "id": "LNKer_LNK_Forfiles_Command",
+      "category": "handoff",
+      "techniques": [
+        "T1059"
+      ],
+      "description": "Forfiles command option references a command interpreter.",
+      "references": [
+        "https://attack.mitre.org/techniques/T1059/"
+      ],
+      "groups": [
+        {
+          "scope": "command",
+          "any": [
+            "forfiles.exe"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "/c "
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "cmd.exe",
+            "powershell.exe"
+          ]
+        }
+      ],
+      "positive": {
+        "target": "forfiles.exe",
+        "arguments": "/c \"cmd.exe /c echo fixture\""
+      },
+      "negatives": [
+        {
+          "target": "forfiles.exe",
+          "arguments": "/c \"echo @file\""
+        },
+        {
+          "target": "forfiles.exe",
+          "arguments": "/p C:\\fixtures"
+        }
+      ]
+    },
+    {
+      "id": "LNKer_LNK_Pcalua_Application",
+      "category": "handoff",
+      "techniques": [
+        "T1218"
+      ],
+      "description": "Compatibility assistant application handoff marker.",
+      "references": [
+        "https://attack.mitre.org/techniques/T1218/"
+      ],
+      "groups": [
+        {
+          "scope": "command",
+          "any": [
+            "pcalua.exe"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "-a "
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            ".exe"
+          ]
+        }
+      ],
+      "positive": {
+        "target": "pcalua.exe",
+        "arguments": "-a fixture.exe"
+      },
+      "negatives": [
+        {
+          "target": "pcalua.exe",
+          "arguments": "-a fixture.txt"
+        },
+        {
+          "target": "notepad.exe",
+          "arguments": "-a fixture.exe"
+        }
+      ],
+      "raw_guard": {
+        "regex": "-a[ \\t]+\"?[^\"\\r\\n\\x00]{1,260}\\.exe(\"|[ \\t\\x00]|$)",
+        "reason": "Tie the executable extension to the application argument, not the host basename."
+      }
+    },
+    {
+      "id": "LNKer_LNK_Certutil_Decode",
+      "category": "staging",
+      "techniques": [
+        "T1140"
+      ],
+      "description": "Certutil decoding marker; subsequent payload execution is not established.",
+      "references": [
+        "https://attack.mitre.org/techniques/T1140/"
+      ],
+      "groups": [
+        {
+          "scope": "command",
+          "any": [
+            "certutil.exe"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "-decode ",
+            "-decodehex "
+          ]
+        }
+      ],
+      "positive": {
+        "target": "certutil.exe",
+        "arguments": "-decode fixture.txt fixture.bin"
+      },
+      "negatives": [
+        {
+          "target": "certutil.exe",
+          "arguments": "-dump fixture.cer"
+        },
+        {
+          "target": "notepad.exe",
+          "arguments": "-decode fixture.txt"
+        }
+      ]
+    },
+    {
+      "id": "LNKer_LNK_PowerShell_Base64_Write",
+      "category": "staging",
+      "techniques": [
+        "T1140"
+      ],
+      "description": "Base64 conversion and byte-writing markers in PowerShell context.",
+      "references": [
+        "https://attack.mitre.org/techniques/T1140/"
+      ],
+      "groups": [
+        {
+          "scope": "command",
+          "any": [
+            "powershell.exe",
+            "pwsh.exe"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "FromBase64String"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "WriteAllBytes"
+          ]
+        }
+      ],
+      "positive": {
+        "target": "powershell.exe",
+        "arguments": "FromBase64String WriteAllBytes fixture"
+      },
+      "negatives": [
+        {
+          "target": "powershell.exe",
+          "arguments": "FromBase64String fixture"
+        },
+        {
+          "target": "powershell.exe",
+          "arguments": "WriteAllBytes fixture"
+        }
+      ]
+    },
+    {
+      "id": "LNKer_LNK_Archive_Extract_Script",
+      "category": "staging",
+      "techniques": [
+        "T1140"
+      ],
+      "description": "Archive extraction and script-host references co-occur in a command body.",
+      "references": [
+        "https://attack.mitre.org/techniques/T1140/"
+      ],
+      "groups": [
+        {
+          "scope": "command",
+          "any": [
+            "cmd.exe",
+            "powershell.exe"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "tar.exe",
+            "Expand-Archive"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "-xf ",
+            "-DestinationPath"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            ".ps1",
+            ".vbs",
+            ".js"
+          ]
+        }
+      ],
+      "positive": {
+        "target": "cmd.exe",
+        "arguments": "/c tar.exe -xf fixture.zip & echo fixture.ps1"
+      },
+      "negatives": [
+        {
+          "target": "cmd.exe",
+          "arguments": "/c tar.exe -tf fixture.zip & echo fixture.ps1"
+        },
+        {
+          "target": "cmd.exe",
+          "arguments": "/c tar.exe -xf fixture.zip"
+        }
+      ]
+    },
+    {
+      "id": "LNKer_LNK_Self_Read_Extraction",
+      "category": "staging",
+      "techniques": [
+        "T1140"
+      ],
+      "description": "A text-extraction utility references a shortcut and temporary output.",
+      "references": [
+        "https://attack.mitre.org/techniques/T1140/"
+      ],
+      "groups": [
+        {
+          "scope": "command",
+          "any": [
+            "cmd.exe"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "findstr"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            ".lnk"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "%TEMP%",
+            "%TMP%"
+          ]
+        }
+      ],
+      "positive": {
+        "target": "cmd.exe",
+        "arguments": "/c findstr fixture fixture.lnk > %TEMP%\\fixture.txt"
+      },
+      "negatives": [
+        {
+          "target": "cmd.exe",
+          "arguments": "/c findstr fixture input.txt > %TEMP%\\fixture.txt"
+        },
+        {
+          "target": "cmd.exe",
+          "arguments": "/c type fixture.lnk"
+        }
+      ]
+    },
+    {
+      "id": "LNKer_LNK_PowerShell_Decompression",
+      "category": "staging",
+      "techniques": [
+        "T1140"
+      ],
+      "description": "Encoded-data and decompression API markers in PowerShell context.",
+      "references": [
+        "https://attack.mitre.org/techniques/T1140/"
+      ],
+      "groups": [
+        {
+          "scope": "command",
+          "any": [
+            "powershell.exe",
+            "pwsh.exe"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "FromBase64String"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "GZipStream",
+            "DeflateStream"
+          ]
+        }
+      ],
+      "positive": {
+        "target": "powershell.exe",
+        "arguments": "FromBase64String GZipStream fixture"
+      },
+      "negatives": [
+        {
+          "target": "powershell.exe",
+          "arguments": "GZipStream fixture"
+        },
+        {
+          "target": "powershell.exe",
+          "arguments": "FromBase64String fixture"
+        }
+      ]
+    },
+    {
+      "id": "LNKer_LNK_PowerShell_Assembly_Load",
+      "category": "staging",
+      "techniques": [
+        "T1140"
+      ],
+      "description": "Decoded-data and managed assembly-loading markers co-occur.",
+      "references": [
+        "https://attack.mitre.org/techniques/T1140/"
+      ],
+      "groups": [
+        {
+          "scope": "command",
+          "any": [
+            "powershell.exe",
+            "pwsh.exe"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "FromBase64String"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "Reflection.Assembly"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "Load("
+          ]
+        }
+      ],
+      "positive": {
+        "target": "powershell.exe",
+        "arguments": "FromBase64String Reflection.Assembly Load(fixture)"
+      },
+      "negatives": [
+        {
+          "target": "powershell.exe",
+          "arguments": "Reflection.Assembly Load(fixture)"
+        },
+        {
+          "target": "powershell.exe",
+          "arguments": "FromBase64String fixture"
+        }
+      ]
+    },
+    {
+      "id": "LNKer_LNK_Scheduled_Task_Create",
+      "category": "persistence",
+      "techniques": [
+        "T1053.005"
+      ],
+      "description": "Scheduled-task creation request contains a task-action parameter.",
+      "references": [
+        "https://attack.mitre.org/techniques/T1053/005/"
+      ],
+      "groups": [
+        {
+          "scope": "command",
+          "any": [
+            "schtasks.exe"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "/create"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "/tr "
+          ]
+        }
+      ],
+      "positive": {
+        "target": "schtasks.exe",
+        "arguments": "/create /tr \"notepad.exe\""
+      },
+      "negatives": [
+        {
+          "target": "schtasks.exe",
+          "arguments": "/query /fo LIST"
+        },
+        {
+          "target": "schtasks.exe",
+          "arguments": "/create /tn fixture"
+        }
+      ]
+    },
+    {
+      "id": "LNKer_LNK_Registry_RunKey_Modification",
+      "category": "persistence",
+      "techniques": [
+        "T1547.001"
+      ],
+      "description": "Registry write request references a Run/RunOnce key.",
+      "references": [
+        "https://attack.mitre.org/techniques/T1547/001/"
+      ],
+      "groups": [
+        {
+          "scope": "command",
+          "any": [
+            "reg.exe"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "add "
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "CurrentVersion\\Run"
+          ]
+        }
+      ],
+      "positive": {
+        "target": "reg.exe",
+        "arguments": "add \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\" /v fixture"
+      },
+      "negatives": [
+        {
+          "target": "reg.exe",
+          "arguments": "query \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\""
+        },
+        {
+          "target": "reg.exe",
+          "arguments": "add HKCU\\Software\\Fixture /v fixture"
+        }
+      ]
+    },
+    {
+      "id": "LNKer_LNK_WMI_Event_Subscription",
+      "category": "persistence",
+      "techniques": [
+        "T1546.003"
+      ],
+      "description": "WMI instance-creation and subscription-class markers co-occur.",
+      "references": [
+        "https://attack.mitre.org/techniques/T1546/003/"
+      ],
+      "groups": [
+        {
+          "scope": "command",
+          "any": [
+            "powershell.exe",
+            "pwsh.exe"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "Set-WmiInstance",
+            "New-CimInstance"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "__EventFilter",
+            "__FilterToConsumerBinding"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "root\\subscription"
+          ]
+        }
+      ],
+      "positive": {
+        "target": "powershell.exe",
+        "arguments": "Set-WmiInstance root\\subscription __EventFilter fixture"
+      },
+      "negatives": [
+        {
+          "target": "powershell.exe",
+          "arguments": "Get-WmiObject root\\subscription __EventFilter"
+        },
+        {
+          "target": "powershell.exe",
+          "arguments": "Set-WmiInstance Win32_Process fixture"
+        }
+      ]
+    },
+    {
+      "id": "LNKer_LNK_PowerShell_Encoded_Hidden",
+      "category": "evasion",
+      "techniques": [
+        "T1027",
+        "T1564.003"
+      ],
+      "description": "Encoded-command and hidden-window options co-occur.",
+      "references": [
+        "https://attack.mitre.org/techniques/T1027/",
+        "https://attack.mitre.org/techniques/T1564/003/"
+      ],
+      "groups": [
+        {
+          "scope": "command",
+          "any": [
+            "powershell.exe",
+            "pwsh.exe"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "-EncodedCommand ",
+            "-enc "
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "-WindowStyle Hidden",
+            "-w hidden"
+          ]
+        }
+      ],
+      "positive": {
+        "target": "powershell.exe",
+        "arguments": "-WindowStyle Hidden -EncodedCommand ZQBjAGgAbwAgAGYAaQB4AHQAdQByAGUA"
+      },
+      "negatives": [
+        {
+          "target": "powershell.exe",
+          "arguments": "-EncodedCommand ZQBjAGgAbwA="
+        },
+        {
+          "target": "powershell.exe",
+          "arguments": "-WindowStyle Hidden -Command echo fixture"
+        }
+      ]
+    },
+    {
+      "id": "LNKer_LNK_PowerShell_Policy_Hidden",
+      "category": "evasion",
+      "techniques": [
+        "T1564.003"
+      ],
+      "description": "Execution-policy override and hidden-window request co-occur.",
+      "references": [
+        "https://attack.mitre.org/techniques/T1564/003/"
+      ],
+      "groups": [
+        {
+          "scope": "command",
+          "any": [
+            "powershell.exe",
+            "pwsh.exe"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "-ExecutionPolicy Bypass",
+            "-ep bypass"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            "-WindowStyle Hidden",
+            "-w hidden"
+          ]
+        }
+      ],
+      "positive": {
+        "target": "powershell.exe",
+        "arguments": "-ExecutionPolicy Bypass -WindowStyle Hidden -Command echo fixture"
+      },
+      "negatives": [
+        {
+          "target": "powershell.exe",
+          "arguments": "-ExecutionPolicy Bypass -Command echo fixture"
+        },
+        {
+          "target": "powershell.exe",
+          "arguments": "-WindowStyle Hidden -Command echo fixture"
+        }
+      ]
+    },
+    {
+      "id": "LNKer_LNK_Document_Icon_Script_Host",
+      "category": "deception",
+      "techniques": [
+        "T1036"
+      ],
+      "description": "Document-associated icon path accompanies a script-host target.",
+      "references": [
+        "https://attack.mitre.org/techniques/T1036/"
+      ],
+      "groups": [
+        {
+          "scope": "target",
+          "any": [
+            "powershell.exe",
+            "pwsh.exe",
+            "wscript.exe",
+            "cscript.exe",
+            "mshta.exe"
+          ]
+        },
+        {
+          "scope": "icon",
+          "any": [
+            "winword.exe",
+            "acrord32.exe",
+            "acrobat.exe"
+          ]
+        },
+        {
+          "scope": "arguments",
+          "any": [
+            ".ps1",
+            ".vbs",
+            ".js",
+            ".hta"
+          ]
+        }
+      ],
+      "positive": {
+        "target": "wscript.exe",
+        "arguments": "fixture.vbs",
+        "icon": "C:\\Program Files\\Microsoft Office\\winword.exe,0"
+      },
+      "negatives": [
+        {
+          "target": "winword.exe",
+          "arguments": "fixture.docx",
+          "icon": "C:\\Program Files\\Microsoft Office\\winword.exe,0"
+        },
+        {
+          "target": "wscript.exe",
+          "arguments": "fixture.vbs",
+          "icon": "C:\\Windows\\System32\\wscript.exe,0"
+        }
+      ]
+    }
+  ]
+}

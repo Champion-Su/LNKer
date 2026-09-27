@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lnker"
+version = "2.1.1"
+description = "Resilient static parser and detector for Windows Shell Link files"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+yara = ["yara-python>=4.3,<5"]
+yarax = ["yara-x>=1.19,<2"]
+all = ["yara-python>=4.3,<5", "yara-x>=1.19,<2"]
+
+[project.scripts]
+lnker = "lnker.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["lnker*"]
+
+[tool.setuptools.package-data]
+lnker = ["data/*.json"]
